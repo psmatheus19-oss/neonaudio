@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON SESSION — Audio Workspace</title>
+<style>
+:root{
+  --bg:#171b20;--panel:#20262d;--panel2:#252d35;--line:#35414b;
+  --cyan:#27fdfd;--muted:#91a0aa;--text:#e8f0f3;--danger:#ff647c;--gold:#ffd166;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,Segoe UI,Arial,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:var(--text);background:#2b353e;border:1px solid #43515c;border-radius:7px;padding:8px 12px;transition:.15s}
+button:hover{border-color:var(--cyan);color:var(--cyan)}
+button.active{background:#103c40;border-color:var(--cyan);color:var(--cyan)}
+button.danger:hover{border-color:var(--danger);color:var(--danger)}
+.app{max-width:1600px;margin:auto;padding:20px}
+.top{display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border:2px solid var(--cyan);border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-weight:900;text-shadow:0 0 12px #27fdfd88}
+h1{font-size:18px;letter-spacing:2px;margin:0}
+.sub{font-size:11px;color:var(--muted);letter-spacing:1.5px}
+.transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.transport button{min-width:46px;font-weight:700}
+.play{background:var(--cyan);color:#07191b;border-color:var(--cyan)}
+.play:hover{color:#07191b;background:#a0ffff}
+.master{display:flex;align-items:center;gap:10px;background:var(--panel);padding:9px 14px;border:1px solid var(--line);border-radius:9px}
+.master label{font-size:11px;color:var(--muted);letter-spacing:1px}
+.master input{width:110px;accent-color:var(--cyan)}
+.master output{min-width:38px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap}
+.tab{font-weight:700;letter-spacing:.7px}
+.tab.active{background:#103c40;border-color:var(--cyan);box-shadow:0 0 12px #27fdfd22}
+.io-actions{display:flex;gap:7px;flex-wrap:wrap}
+.io-btn{font-size:12px;padding:7px 11px}
+
+.workspace{border:1px solid var(--line);border-radius:12px;background:#1c2228;overflow:hidden}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.toolbar-left,.toolbar-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:12px}
+
+/* Biblioteca em lista */
+.lib-wrap{padding:14px}
+.lib-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lib-search{min-width:240px;background:#141a1f;border:1px solid #3b4852;color:var(--text);border-radius:7px;padding:8px 11px;outline:none}
+.lib-search:focus{border-color:var(--cyan)}
+.lib-bulk{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.lib-list{display:flex;flex-direction:column;gap:8px}
+.lib-empty{padding:36px 16px;text-align:center;color:var(--muted);border:1px dashed #35414b;border-radius:10px;background:#181e24}
+.lib-item{display:grid;grid-template-columns:34px 44px minmax(180px,1.5fr) minmax(130px,1fr) 90px auto;gap:10px;align-items:center;background:#20272e;border:1px solid #323e48;border-radius:9px;padding:10px 12px}
+.lib-item.selected{border-color:var(--cyan);background:#172b2f}
+.lib-check{width:17px;height:17px;accent-color:var(--cyan);cursor:pointer;justify-self:center}
+.lib-play{width:38px;height:38px;padding:0;display:grid;place-items:center;font-weight:700}
+.lib-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.lib-title-input{width:100%;background:#141a1f;border:1px solid transparent;color:var(--text);border-radius:5px;padding:4px 7px;font-weight:700;outline:none}
+.lib-title-input:focus,.lib-title-input:hover{border-color:#3b4852}
+.lib-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:7px}
+.lib-badges{display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:3px 7px;border-radius:999px;background:#2a343d;color:#b8c7d1;border:1px solid #3d4b57}
+.badge.on{background:#0f3a3e;color:var(--cyan);border-color:#27fdfd66}
+.badge.warn{background:#3b272c;color:#ff9aa9;border-color:#ff647c66}
+.lib-dur{font-variant-numeric:tabular-nums;color:var(--cyan);font-size:12px;text-align:right}
+.lib-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.small{padding:5px 9px;font-size:11px;font-weight:800;min-width:31px}
+
+/* DAW / Multitrack */
+.timeline-head{display:grid;grid-template-columns:275px 1fr;background:#192026;border-bottom:1px solid var(--line);min-height:38px}
+.track-head-label{padding:10px 14px;color:var(--muted);font-size:10px;letter-spacing:1.4px;border-right:1px solid var(--line)}
+.ruler{position:relative;overflow:hidden;min-width:0;height:38px;cursor:pointer;touch-action:none;background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1px),#394650 calc(10% - 1px),#394650 10%)}
+.ruler span{position:absolute;top:10px;transform:translateX(5px);font-size:10px;color:#8d9ba5;pointer-events:none}
+.track{display:grid;grid-template-columns:275px minmax(300px,1fr);min-height:132px;border-bottom:1px solid var(--line)}
+.track:last-child{border-bottom:0}
+.track-info{padding:11px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px;background:#20272e}
+.name-row{display:flex;align-items:center;gap:6px}
+.track-name{min-width:0;flex:1;background:#141a1f;border:1px solid #3b4852;color:var(--text);border-radius:5px;padding:6px 8px;outline:none}
+.track-name:focus{border-color:var(--cyan)}
+.track-buttons{display:flex;gap:4px}
+.file-name{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-name.missing{color:#ff8598}
+.pitch-row{display:flex;align-items:center;gap:5px}
+.pitch-row output{flex:1;text-align:center;font-size:11px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.extra-row{display:flex;gap:5px;flex-wrap:wrap}
+.extra-row button{padding:4px 7px;font-size:10px;font-weight:700}
+.track-meter{height:5px;background:#11171b;border-radius:9px;overflow:hidden}
+.track-meter>i{display:block;height:100%;width:0;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.lane{position:relative;overflow:hidden;min-width:0;cursor:crosshair;touch-action:none;background-color:#1a2026;background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1px),#303b44 calc(10% - 1px),#303b44 10%)}
+.lane.dragover{outline:2px dashed var(--cyan);outline-offset:-5px}
+.clip{position:absolute;top:13px;bottom:13px;min-width:28px;border:1px solid #27fdfd99;border-radius:6px;background:#12383d;overflow:hidden;cursor:grab;box-shadow:0 0 12px #27fdfd15}
+.clip.missing-clip{border-color:#ff647c99;background:#3a1d24}
+.clip:active{cursor:grabbing}
+.clip canvas{width:100%;height:100%;display:block;opacity:.92}
+.clip-label{position:absolute;top:4px;left:14px;right:14px;font-size:10px;color:#cfffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000;pointer-events:none}
+.fade-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fade-line{fill:none;stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke}
+.fade-shade{fill:#000a}
+.fade-handle{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;background:var(--gold);border:1px solid #000;border-radius:3px;cursor:ew-resize;z-index:3;touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#65737d;font-size:11px;pointer-events:none;padding:0 12px;text-align:center}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#ff667d;z-index:5;pointer-events:none;box-shadow:0 0 8px #ff667d88}
+.playhead:before{content:"";position:absolute;top:0;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #ff667d}
+.footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;color:var(--muted);font-size:11px;background:var(--panel);border-top:1px solid var(--line)}
+
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:50;padding:16px}
+.modal-backdrop.open{display:grid}
+.modal{width:min(540px,100%);background:var(--panel);border:1px solid var(--cyan);border-radius:12px;padding:18px;box-shadow:0 16px 40px #000c}
+.modal h2{margin:0 0 8px;font-size:16px;color:var(--cyan)}
+.modal p{margin:0 0 12px;color:var(--text);font-size:13px}
+.modal-box{background:#151b20;border:1px solid var(--line);border-radius:8px;padding:11px;margin-bottom:14px;font-size:12px;line-height:1.5}
+.modal-box strong{color:var(--gold)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.progress-wrap{height:8px;background:#12171c;border-radius:999px;overflow:hidden;margin-top:8px;border:1px solid var(--line)}
+.progress-bar{height:100%;width:0;background:var(--cyan);transition:width .15s}
+
+body{padding-bottom:84px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#1a2027f2;border-top:1px solid var(--cyan);box-shadow:0 -8px 24px #000a;backdrop-filter:blur(6px)}
+.dock .transport button{min-width:52px;padding:10px 14px}
+#uploadPanel{position:fixed;right:16px;bottom:84px;width:min(360px,calc(100% - 32px));background:var(--panel);border:1px solid var(--cyan);border-radius:10px;padding:12px 14px;z-index:55;display:none;box-shadow:0 10px 30px #000a;font-size:12px}
+#uploadPanel .r{display:flex;justify-content:space-between;gap:10px}
+#uploadPanel .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#0e383c;border:1px solid var(--cyan);color:#d9ffff;padding:9px 15px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+#toast.show{opacity:1}
+input[type=file]{display:none}
+input[type=range]{accent-color:var(--cyan)}
+
+@media(max-width:900px){
+  .lib-item{grid-template-columns:30px 40px 1fr;gap:8px}
+  .lib-badges,.lib-dur,.lib-actions{grid-column:1 / -1;justify-content:flex-start}
+  .lib-dur{text-align:left}
+}
+@media(max-width:760px){
+  .app{padding:10px}
+  .timeline-head,.track{grid-template-columns:180px minmax(280px,1fr)}
+  .track-info{padding:8px}
+  .master{width:100%;justify-content:space-between}
+  .top{align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1 contenteditable="true" spellcheck="false" id="appTitle">NEON SESSION</h1>
+        <div class="sub">AUDIO WORKSPACE · BIBLIOTECA &amp; REPERTÓRIO</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="library">BIBLIOTECA</button>
+      <button class="tab" data-tab="national">NACIONAIS</button>
+      <button class="tab" data-tab="today">REPERTÓRIO DE HOJE</button>
+    </nav>
+    <div class="io-actions">
+      <button id="saveProject" class="io-btn play" title="Salvar projeto completo em um único arquivo HTML (Ctrl+S)">💾 Salvar</button>
+      <button id="exportBackup" class="io-btn" title="Exportar projeto e áudios para usar em outra máquina">⬇ Exportar Backup</button>
+      <button id="importBackup" class="io-btn" title="Importar backup de outra máquina">⬆ Importar Backup</button>
+      <button id="relinkFiles" class="io-btn" title="Reconectar áudios escolhendo os arquivos (funciona em tablet/celular)">🔗 Religar Arquivos</button>
+      <button id="relinkFolder" class="io-btn" title="Reconectar áudios de uma pasta local pelo nome do arquivo">🔗 Religar Pasta</button>
+      <input id="backupFileInput" type="file" accept=".neonsession,.json,application/json">
+      <input id="relinkFilesInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple>
+      <input id="relinkFolderInput" type="file" accept="audio/*" webkitdirectory directory multiple>
+    </div>
+  </div>
+
+  <main class="workspace" id="workspace"></main>
+</div>
+
+<input id="multiFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.wma,.webm,.opus" multiple>
+
+<!-- Modal Duplicata / Similar -->
+<div class="modal-backdrop" id="dupModal">
+  <div class="modal">
+    <h2>Áudio duplicado ou nome muito similar</h2>
+    <p id="dupIntro"></p>
+    <div class="modal-box" id="dupDetails"></div>
+    <div class="modal-actions">
+      <button id="dupSkipAll">Ignorar todos repetidos</button>
+      <button id="dupSkip">Ignorar este</button>
+      <button id="dupAdd" class="play">Adicionar mesmo assim</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Exportar / Progresso -->
+<div class="modal-backdrop" id="ioModal">
+  <div class="modal">
+    <h2 id="ioTitle">Backup do Projeto</h2>
+    <p id="ioDesc"></p>
+    <div class="modal-box" id="ioBody"></div>
+    <div class="modal-actions" id="ioActions"></div>
+  </div>
+</div>
+
+<div class="dock">
+  <div class="transport">
+      <button id="play" class="play" title="Reproduzir">▶</button>
+      <button id="pause" title="Pausar">Ⅱ</button>
+      <button id="stop" title="Parar">■</button>
+      <span id="clock" style="font-variant-numeric:tabular-nums;color:var(--cyan);min-width:92px">00:00.0</span>
+    </div>
+    <div class="master">
+      <label for="masterVol">MASTER</label>
+      <input id="masterVol" type="range" min="0" max="1.5" step=".01" value="1">
+      <output id="masterVal">100%</output>
+    </div>
+</div>
+<div id="uploadPanel"><div class="r"><span id="upTxt"></span><b id="upPct" style="color:var(--cyan)"></b></div><div class="progress-wrap"><div class="progress-bar" id="upBar"></div></div></div>
+<div id="toast"></div>
+
+<script>
+(()=>{
+const $ = s => document.querySelector(s);
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioCtx();
+const master = audioCtx.createGain();
+master.gain.value = 1;
+master.connect(audioCtx.destination);
+
+const DB_NAME = 'NeonSessionDB_v3';
+const DB_STORE = 'state';
+const STATE_KEY = 'mainState';
+
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmt = s => {
+  s = Math.max(0, s || 0);
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  const d = Math.floor((s % 1) * 10);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${d}`;
+};
+
+let toastTimer = 0;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ---------- Pitch Shifter (AudioWorklet) ----------
+const psCore = `class PSCore{constructor(){this.N=16384;this.W=3072;this.b=[new Float32Array(this.N),new Float32Array(this.N)];this.w=0;this.ph=0}
+  rd(c,d){let p=this.w-d;while(p<0)p+=this.N;const i=Math.floor(p),f=p-i,b=this.b[c];return b[i]*(1-f)+b[(i+1)%this.N]*f}
+  run(iL,iR,oL,oR,n,r){const W=this.W,o=[oL,oR];
+    for(let k=0;k<n;k++){
+      this.b[0][this.w]=iL?iL[k]:0;this.b[1][this.w]=iR?iR[k]:(iL?iL[k]:0);
+      this.ph=(this.ph+(1-r)/W+1)%1;
+      const p2=(this.ph+.5)%1,s1=Math.sin(Math.PI*this.ph),s2=Math.sin(Math.PI*p2),g1=s1*s1,g2=s2*s2;
+      for(let c=0;c<2;c++){if(o[c])o[c][k]=this.rd(c,this.ph*W)*g1+this.rd(c,p2*W)*g2}
+      this.w=(this.w+1)%this.N;
+    }}}`;
+const workletCode = psCore + `
+class PS extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return[{name:'ratio',defaultValue:1,minValue:.25,maxValue:4}]}
+  constructor(){super();this.c=new PSCore()}
+  process(inp,out,prm){const i=inp[0],o=out[0];if(!o||!o[0])return true;
+    this.c.run(i&&i[0],i&&(i[1]||i[0]),o[0],o[1],o[0].length,prm.ratio[0]);return true}
+}
+registerProcessor('pitch-shifter',PS);`;
+
+let workletOK = false;
+const workletReady = (audioCtx.audioWorklet && typeof Blob !== 'undefined')
+  ? audioCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletCode], {type:'application/javascript'})))
+      .then(() => { workletOK = true; })
+      .catch(() => { workletOK = false; })
+  : Promise.resolve();
+
+// Pitch shifter que NÃO altera a velocidade (AudioWorklet; se indisponível, ScriptProcessor com o mesmo DSP)
+function makeShifter(ratio){
+  if(workletOK){
+    const n = new AudioWorkletNode(audioCtx,'pitch-shifter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});
+    n.parameters.get('ratio').value = ratio;
+    return { node:n, set:r => n.parameters.get('ratio').setValueAtTime(r, audioCtx.currentTime) };
+  }
+  const core = new ((new Function(psCore + ';return PSCore'))())();
+  let rr = ratio;
+  const sp = audioCtx.createScriptProcessor(2048,2,2);
+  sp.onaudioprocess = e => {
+    const a = e.inputBuffer, o = e.outputBuffer;
+    core.run(a.getChannelData(0), a.getChannelData(Math.min(1,a.numberOfChannels-1)), o.getChannelData(0), o.getChannelData(1), o.length, rr);
+  };
+  return { node:sp, set:r => { rr = r; } };
+}
+const ratioOf = pitch => Math.pow(2, ((pitch || 0) * 2) / 12);
+
+// ---------- Estado da Aplicação ----------
+// library: [{ id, title, fileName, size, duration, peaks, blob, missing }]
+// consolidatedTracks: [{ id, libId, name, start, duration, muted, solo, pitch, fadeIn, fadeOut, progress }]
+// nationalTracks: [...]
+// todayTracks: [...]
+let state = {
+  title: 'NEON SESSION',
+  activeTab: 'library',
+  secondsVisible: 120,
+  masterVol: 1,
+  searchQuery: '',
+  selectedLibIds: [],
+  library: [],
+  consolidatedTracks: [],
+  nationalTracks: [],
+  todayTracks: []
+};
+
+// Buffers decodificados em memória por libId
+const decodedCache = new Map(); // libId -> AudioBuffer
+function cacheSet(k,v){ decodedCache.delete(k); decodedCache.set(k,v); while(decodedCache.size > 8) decodedCache.delete(decodedCache.keys().next().value); }
+// Nós ativos de reprodução multitrack: trackId -> { source, nodes, ps, gain }
+const activeVoices = new Map();
+// Pré-escuta da Biblioteca
+let previewItemId = null;
+let previewSource = null;
+
+// Reprodução DAW
+let playing = false;
+let playStart = 0;
+let pausedAt = 0;
+let rafId = 0;
+let saveTimer = 0;
+
+function nowPos(){
+  return playing ? Math.max(0, audioCtx.currentTime - playStart) : pausedAt;
+}
+
+function getLibById(id){
+  return state.library.find(x => x.id === id) || null;
+}
+
+function getActiveDawList(){
+  if(state.activeTab === 'consolidated') return state.consolidatedTracks;
+  if(state.activeTab === 'national') return state.nationalTracks;
+  if(state.activeTab === 'today') return state.todayTracks;
+  return null;
+}
+
+// ---------- Normalização e Detector de Duplicatas / Nomes Similares ----------
+function stripExt(name){
+  return String(name || '').replace(/\.[^.]+$/, '');
+}
+
+function normalizeName(raw){
+  let s = stripExt(raw).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Remove sufixos comuns de cópia como "(1)", " - copia", " - copy", "[2]"
+  s = s.replace(/\s*[\(\[]?\d+[\)\]]?\s*$/g, '')
+       .replace(/\b(copia|copy|final|mix|master|edit|versao|v)\b/g, ' ')
+       .replace(/[^a-z0-9]+/g, ' ')
+       .trim()
+       .replace(/\s+/g, ' ');
+  return s;
+}
+
+function levenshtein(a, b){
+  if(a === b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  const dp = Array.from({length: a.length + 1}, (_, i) => i);
+  for(let j = 1; j <= b.length; j++){
+    let prev = dp[0];
+    dp[0] = j;
+    for(let i = 1; i <= a.length; i++){
+      const temp = dp[i];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[a.length];
+}
+
+function similarityScore(a, b){
+  if(!a || !b) return 0;
+  if(a === b) return 1;
+  const maxLen = Math.max(a.length, b.length);
+  const levSim = 1 - (levenshtein(a, b) / maxLen);
+  const sortedA = a.split(' ').sort().join(' ');
+  const sortedB = b.split(' ').sort().join(' ');
+  const tokSim = 1 - (levenshtein(sortedA, sortedB) / Math.max(sortedA.length, sortedB.length));
+  const containsBonus = (a.includes(b) || b.includes(a)) ? 0.12 : 0;
+  return clamp(Math.max(levSim, tokSim) + containsBonus, 0, 1);
+}
+
+function findDuplicateMatch(file){
+  const normNew = normalizeName(file.name);
+  let best = null;
+  for(const item of state.library){
+    const sameFileName = (item.fileName || '').toLowerCase() === (file.name || '').toLowerCase();
+    const sameSize = item.size > 0 && file.size > 0 && item.size === file.size;
+    const normOld = normalizeName(item.title || item.fileName);
+    const exactNorm = normNew && normOld && normNew === normOld;
+    const score = similarityScore(normNew, normOld);
+
+    if(sameFileName && sameSize){
+      return { item, reason: 'Arquivo idêntico (mesmo nome e tamanho)', score: 1 };
+    }
+    if(exactNorm){
+      return { item, reason: 'Nome igual após normalização', score: 1 };
+    }
+    if(sameFileName){
+      return { item, reason: 'Mesmo nome de arquivo já na Biblioteca', score: 0.96 };
+    }
+    if(score >= 0.78){
+      if(!best || score > best.score){
+        best = {
+          item,
+          reason: `Nome muito similar (${Math.round(score * 100)}% de semelhança)`,
+          score
+        };
+      }
+    }
+  }
+  return best;
+}
+
+function promptDuplicate(file, match){
+  return new Promise(resolve => {
+    const backdrop = $('#dupModal');
+    $('#dupIntro').textContent = 'O sistema detectou um possível áudio repetido ou com nome muito parecido na sua Biblioteca:';
+    $('#dupDetails').innerHTML = `
+      <div><strong>Novo arquivo:</strong> ${escapeHtml(file.name)} (${formatSize(file.size)})</div>
+      <div><strong>Já na Biblioteca:</strong> ${escapeHtml(match.item.title)} <em>(${escapeHtml(match.item.fileName || '')})</em></div>
+      <div><strong>Motivo:</strong> ${escapeHtml(match.reason)}</div>
+    `;
+    backdrop.classList.add('open');
+
+    const cleanup = choice => {
+      backdrop.classList.remove('open');
+      $('#dupSkipAll').onclick = null;
+      $('#dupSkip').onclick = null;
+      $('#dupAdd').onclick = null;
+      resolve(choice);
+    };
+
+    $('#dupSkipAll').onclick = () => cleanup('skipAll');
+    $('#dupSkip').onclick = () => cleanup('skip');
+    $('#dupAdd').onclick = () => cleanup('add');
+  });
+}
+
+function formatSize(bytes){
+  if(!bytes) return '0 KB';
+  if(bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ---------- IndexedDB Persistência ----------
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if(!db.objectStoreNames.contains(DB_STORE)){
+        db.createObjectStore(DB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveStateNow(){
+  try{
+    const db = await openDB();
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    const store = tx.objectStore(DB_STORE);
+    const cleanTrack = t => ({
+      id: t.id,
+      libId: t.libId || null,
+      name: t.name,
+      start: t.start || 0,
+      duration: t.duration || 0,
+      muted: !!t.muted,
+      solo: !!t.solo,
+      pitch: t.pitch || 0,
+      fadeIn: t.fadeIn || 0,
+      fadeOut: t.fadeOut || 0,
+      progress: t.progress || 0
+    });
+    const payload = {
+      title: state.title,
+      activeTab: state.activeTab,
+      secondsVisible: state.secondsVisible,
+      masterVol: state.masterVol,
+      selectedLibIds: state.selectedLibIds,
+      fromSaveId: state.fromSaveId || null,
+      library: state.library.map(item => ({
+        id: item.id,
+        title: item.title,
+        fileName: item.fileName,
+        size: item.size || 0,
+        duration: item.duration || 0,
+        peaks: item.peaks || [],
+        blob: item.blob || null,
+        missing: !!item.missing
+      })),
+      consolidatedTracks: state.consolidatedTracks.map(cleanTrack),
+      nationalTracks: state.nationalTracks.map(cleanTrack),
+      todayTracks: state.todayTracks.map(cleanTrack)
+    };
+    store.put(payload, STATE_KEY);
+    await new Promise((res, rej) => {
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+  }catch(err){
+    console.warn('Erro ao salvar no IndexedDB:', err);
+  }
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveStateNow, 180);
+}
+
+async function loadStateFromDB(){
+  try{
+    const db = await openDB();
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const req = tx.objectStore(DB_STORE).get(STATE_KEY);
+    const saved = await new Promise((res, rej) => {
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+    if(!saved) return;
+
+    state.title = saved.title || 'NEON SESSION';
+    state.activeTab = ['library','national','today'].includes(saved.activeTab) ? saved.activeTab : 'library';
+    state.secondsVisible = saved.secondsVisible || 120;
+    state.masterVol = typeof saved.masterVol === 'number' ? saved.masterVol : 1;
+    state.fromSaveId = saved.fromSaveId || null;
+    state.selectedLibIds = Array.isArray(saved.selectedLibIds) ? saved.selectedLibIds : [];
+    state.library = Array.isArray(saved.library) ? saved.library : [];
+    state.consolidatedTracks = Array.isArray(saved.consolidatedTracks) ? saved.consolidatedTracks : [];
+    state.nationalTracks = Array.isArray(saved.nationalTracks) ? saved.nationalTracks : [];
+    state.todayTracks = Array.isArray(saved.todayTracks) ? saved.todayTracks : [];
+
+    $('#appTitle').textContent = state.title;
+    $('#masterVol').value = state.masterVol;
+    $('#masterVal').textContent = Math.round(state.masterVol * 100) + '%';
+    master.gain.value = state.masterVol;
+
+    // Decodifica blobs em segundo plano sem travar a abertura
+    syncConsolidatedTracks(false);
+  }catch(err){
+    console.warn('Falha ao carregar estado salvo:', err);
+  }
+}
+
+// ---------- Áudio & Decodificação ----------
+function makePeaks(buffer){
+  const ch = buffer.getChannelData(0);
+  const count = 1000;
+  const size = Math.max(1, Math.floor(ch.length / count));
+  const out = [];
+  for(let i = 0; i < count; i++){
+    let max = 0;
+    const end = Math.min(ch.length, (i + 1) * size);
+    for(let j = i * size; j < end; j++){
+      const v = Math.abs(ch[j]);
+      if(v > max) max = v;
+    }
+    out.push(max);
+  }
+  return out;
+}
+
+async function decodeAndCache(item){
+  if(!item || !item.blob) return null;
+  if(decodedCache.has(item.id)) return decodedCache.get(item.id);
+  const ab = await item.blob.arrayBuffer();
+  const buf = await audioCtx.decodeAudioData(ab.slice(0));
+  cacheSet(item.id, buf);
+  if(!item.duration) item.duration = buf.duration;
+  if(!item.peaks || !item.peaks.length) item.peaks = makePeaks(buf);
+  item.missing = false;
+  return buf;
+}
+
+function upShow(i, n, name, p){
+  const pct = Math.min(100, ((i - 1) + p) / n * 100);
+  $('#uploadPanel').style.display = 'block';
+  $('#upTxt').textContent = `Enviando ${i} de ${n} · ${name}`;
+  $('#upPct').textContent = Math.round(pct) + '%';
+  $('#upBar').style.width = pct + '%';
+}
+function upDone(ok, n){
+  $('#upTxt').textContent = `Concluído: ${ok} de ${n} arquivo(s)`;
+  $('#upPct').textContent = '100%';
+  $('#upBar').style.width = '100%';
+  setTimeout(() => { $('#uploadPanel').style.display = 'none'; }, 1800);
+}
+function readWithProgress(file, onP){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onprogress = e => { if(e.lengthComputable) onP(e.loaded / e.total); };
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.readAsArrayBuffer(file);
+  });
+}
+
+async function importFilesToLibrary(fileList){
+  const allFiles = [...(fileList || [])];
+  if(!allFiles.length){
+    toast('Nenhum arquivo selecionado.');
+    return;
+  }
+  const files = allFiles.filter(f => f && (
+    (f.type && f.type.startsWith('audio/')) ||
+    /\.(mp3|wav|ogg|m4a|flac|aac|wma|webm|opus|caf|aif|aiff|mp4)$/i.test(f.name || '')
+  ));
+  if(!files.length){
+    toast('Nenhum arquivo de áudio compatível selecionado.');
+    return;
+  }
+
+  try{ if(audioCtx.state === 'suspended') await audioCtx.resume(); }catch(e){}
+
+  let skipAllDuplicates = false;
+  let addedCount = 0;
+
+  for(const [fi, file] of files.entries()){
+    upShow(fi + 1, files.length, file.name, 0);
+    const match = findDuplicateMatch(file);
+    if(match){
+      if(skipAllDuplicates) continue;
+      const choice = await promptDuplicate(file, match);
+      if(choice === 'skip') continue;
+      if(choice === 'skipAll'){
+        skipAllDuplicates = true;
+        continue;
+      }
+    }
+
+    try{
+      const ab = await readWithProgress(file, p => upShow(fi + 1, files.length, file.name, p * 0.7));
+      upShow(fi + 1, files.length, file.name, 0.75);
+      const id = crypto.randomUUID();
+      const title = stripExt(file.name) || 'Sem título';
+      let buf = null;
+      let duration = 0;
+      let peaks = [];
+      try{
+        buf = await audioCtx.decodeAudioData(ab.slice(0));
+        duration = buf.duration || 0;
+        peaks = makePeaks(buf);
+        cacheSet(id, buf);
+      }catch(decErr){
+        duration = 0;
+        peaks = [];
+        try{
+          const tempBlob = new Blob([ab], { type: file.type || 'audio/mp4' });
+          const tempUrl = URL.createObjectURL(tempBlob);
+          const probe = new Audio();
+          probe.preload = 'metadata';
+          probe.src = tempUrl;
+          await new Promise(res => {
+            const done = () => res();
+            probe.addEventListener('loadedmetadata', done, { once: true });
+            probe.addEventListener('error', done, { once: true });
+            setTimeout(done, 1200);
+          });
+          if(isFinite(probe.duration) && probe.duration > 0){
+            duration = probe.duration;
+          }
+          URL.revokeObjectURL(tempUrl);
+        }catch(probeErr){}
+      }
+
+      upShow(fi + 1, files.length, file.name, 0.95);
+      const item = {
+        id,
+        title,
+        fileName: file.name,
+        size: file.size || ab.byteLength,
+        duration,
+        peaks,
+        blob: new Blob([ab], { type: file.type || 'audio/mpeg' }),
+        missing: false
+      };
+      state.library.push(item);
+      if(duration > state.secondsVisible){
+        state.secondsVisible = Math.ceil(duration / 10) * 10 + 10;
+      }
+      addedCount++;
+    }catch(e){
+      toast(`Erro ao ler arquivo: ${file.name}`);
+    }
+  }
+
+  upDone(addedCount, files.length);
+  if(addedCount > 0){
+    syncConsolidatedTracks(false);
+    await saveStateNow();
+    render();
+    toast(`${addedCount} áudio(s) adicionado(s) à Biblioteca.`);
+  }
+}
+
+// Sincroniza a aba CONSOLIDADO com todas as músicas da Biblioteca
+function syncConsolidatedTracks(shouldRender = true){
+  const existingByLib = new Map();
+  for(const tr of state.consolidatedTracks){
+    if(tr.libId) existingByLib.set(tr.libId, tr);
+  }
+  const nextConsolidated = [];
+  for(const item of state.library){
+    const prev = existingByLib.get(item.id);
+    if(prev){
+      prev.name = item.title;
+      prev.duration = item.duration || prev.duration || 0;
+      nextConsolidated.push(prev);
+    }else{
+      nextConsolidated.push({
+        id: crypto.randomUUID(),
+        libId: item.id,
+        name: item.title,
+        start: 0,
+        duration: item.duration || 0,
+        muted: false,
+        solo: false,
+        pitch: 0,
+        fadeIn: 0,
+        fadeOut: 0,
+        progress: 0
+      });
+    }
+  }
+  state.consolidatedTracks = nextConsolidated;
+  if(shouldRender && state.activeTab === 'consolidated') render();
+}
+
+function createTrackFromLib(libItem, startPos = 0){
+  return {
+    id: crypto.randomUUID(),
+    libId: libItem.id,
+    name: libItem.title,
+    start: startPos,
+    duration: libItem.duration || 0,
+    muted: false,
+    solo: false,
+    pitch: 0,
+    fadeIn: 0,
+    fadeOut: 0,
+    progress: 0
+  };
+}
+
+function addLibraryIdsToTarget(ids, targetKey){
+  const uniqueIds = [...new Set(ids)];
+  if(!uniqueIds.length){
+    toast('Selecione ao menos uma música na Biblioteca.');
+    return;
+  }
+  const targetList = targetKey === 'national' ? state.nationalTracks : state.todayTracks;
+  let added = 0;
+  for(const id of uniqueIds){
+    const item = getLibById(id);
+    if(!item) continue;
+    targetList.push(createTrackFromLib(item, 0));
+    added++;
+  }
+  if(added > 0){
+    scheduleSave();
+    toast(`${added} música(s) enviada(s) para ${targetKey === 'national' ? 'Nacionais' : 'Repertório de Hoje'}.`);
+    render();
+  }
+}
+
+function sendTrackToTarget(track, targetKey){
+  const targetList = targetKey === 'national' ? state.nationalTracks : state.todayTracks;
+  targetList.push({
+    id: crypto.randomUUID(),
+    libId: track.libId,
+    name: track.name,
+    start: 0,
+    duration: track.duration || 0,
+    muted: false,
+    solo: false,
+    pitch: track.pitch || 0,
+    fadeIn: track.fadeIn || 0,
+    fadeOut: track.fadeOut || 0,
+    progress: 0
+  });
+  scheduleSave();
+  toast(`"${track.name}" enviada para ${targetKey === 'national' ? 'Nacionais' : 'Repertório de Hoje'}.`);
+}
+
+function removeFromLibrary(ids){
+  const idSet = new Set(ids);
+  if(!idSet.size) return;
+  stopPreview();
+  stopPlayback();
+  for(const id of idSet){
+    decodedCache.delete(id);
+  }
+  state.library = state.library.filter(x => !idSet.has(x.id));
+  state.selectedLibIds = state.selectedLibIds.filter(id => !idSet.has(id));
+  // Remove da aba consolidado e marca pendente ou remove
+  state.consolidatedTracks = state.consolidatedTracks.filter(t => !idSet.has(t.libId));
+  state.nationalTracks = state.nationalTracks.filter(t => !idSet.has(t.libId));
+  state.todayTracks = state.todayTracks.filter(t => !idSet.has(t.libId));
+  scheduleSave();
+  render();
+  toast(`${idSet.size} item(ns) removido(s) da Biblioteca.`);
+}
+
+// ---------- Pré-escuta na Biblioteca ----------
+let previewAudioEl = null;
+let previewAudioUrl = null;
+
+function stopPreview(){
+  if(previewSource){
+    try{ previewSource.stop(); }catch(e){}
+    try{ previewSource.disconnect(); }catch(e){}
+    previewSource = null;
+  }
+  if(previewAudioEl){
+    try{ previewAudioEl.pause(); }catch(e){}
+    previewAudioEl.src = '';
+    previewAudioEl = null;
+  }
+  if(previewAudioUrl){
+    try{ URL.revokeObjectURL(previewAudioUrl); }catch(e){}
+    previewAudioUrl = null;
+  }
+  previewItemId = null;
+}
+
+async function togglePreview(item){
+  if(previewItemId === item.id){
+    stopPreview();
+    render();
+    return;
+  }
+  stopPreview();
+  stopPlayback();
+  try{ if(audioCtx.state === 'suspended') await audioCtx.resume(); }catch(e){}
+  const buf = await decodeAndCache(item);
+  if(buf){
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(master);
+    src.onended = () => {
+      if(previewItemId === item.id){
+        previewItemId = null;
+        previewSource = null;
+        render();
+      }
+    };
+    src.start(0);
+    previewSource = src;
+    previewItemId = item.id;
+    render();
+    return;
+  }
+  if(item.blob){
+    const url = URL.createObjectURL(item.blob);
+    const el = new Audio(url);
+    el.volume = clamp(state.masterVol || 1, 0, 1);
+    el.onended = () => {
+      if(previewItemId === item.id){
+        stopPreview();
+        render();
+      }
+    };
+    previewAudioUrl = url;
+    previewAudioEl = el;
+    previewItemId = item.id;
+    render();
+    el.play().catch(() => {
+      toast('Não foi possível reproduzir este arquivo no navegador.');
+      stopPreview();
+      render();
+    });
+    return;
+  }
+  toast('Áudio indisponível para pré-escuta.');
+}
+
+// ---------- Reprodução DAW Multitrack ----------
+function stopVoice(trackId){
+  const v = activeVoices.get(trackId);
+  if(!v) return;
+  try{ v.source.stop(); }catch(e){}
+  try{ v.source.disconnect(); }catch(e){}
+  (v.nodes || []).forEach(n => { try{ n.disconnect(); }catch(e){} });
+  activeVoices.delete(trackId);
+}
+
+function stopAllVoices(){
+  [...activeVoices.keys()].forEach(stopVoice);
+}
+
+function syncDawGains(list){
+  const hasSolo = list.some(t => t.solo);
+  for(const t of list){
+    const v = activeVoices.get(t.id);
+    if(v && v.gain){
+      const active = !(t.muted || (hasSolo && !t.solo));
+      v.gain.gain.setTargetAtTime(active ? 1 : 0, audioCtx.currentTime, 0.01);
+    }
+  }
+}
+
+async function startDawPlayback(offset, t0){
+  const list = getActiveDawList();
+  if(!list) return;
+  stopAllVoices();
+
+  // Garante decodificação de todos os buffers necessários
+  const bufs = new Map();
+  for(const t of list){
+    const lib = getLibById(t.libId);
+    if(lib && lib.blob && !bufs.has(lib.id)){
+      try{ bufs.set(lib.id, await decodeAndCache(lib)); }catch(e){}
+    }
+  }
+  if(!playing) return;
+
+  for(const t of list){
+    const buf = t.libId ? bufs.get(t.libId) : null;
+    if(!buf) continue;
+    const dur = t.duration || buf.duration;
+    t.duration = dur;
+    const elapsed = offset - (t.start || 0);
+    if(elapsed >= dur) continue;
+
+    const when = t0 + Math.max(0, -elapsed);
+    const off = Math.max(0, elapsed);
+    const T = x => t0 + (x - elapsed);
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+
+    const fadeGain = audioCtx.createGain();
+    const trackGain = audioCtx.createGain();
+    src.connect(fadeGain);
+
+    const nodes = [fadeGain, trackGain];
+    let shifter = null;
+    if(t.pitch){
+      shifter = makeShifter(ratioOf(t.pitch));
+      fadeGain.connect(shifter.node);
+      shifter.node.connect(trackGain);
+      nodes.push(shifter.node);
+    }else{
+      fadeGain.connect(trackGain);
+    }
+
+    trackGain.connect(master);
+
+    const g = fadeGain.gain;
+    const fi = t.fadeIn || 0;
+    const fo = t.fadeOut || 0;
+    const fs = Math.max(0, dur - fo);
+    let v0 = 1;
+    if(fi > 0 && off < fi) v0 = off / fi;
+    if(fo > 0 && off > fs) v0 = Math.min(v0, Math.max(0, (dur - off) / fo));
+    g.setValueAtTime(v0, when);
+    if(fi > 0 && off < fi) g.linearRampToValueAtTime(1, T(fi));
+    if(fo > 0){
+      if(off < fs) g.setValueAtTime(1, T(fs));
+      g.linearRampToValueAtTime(0, T(dur));
+    }
+
+    src.start(when, off);
+    activeVoices.set(t.id, { source: src, nodes, ps: shifter, gain: trackGain });
+  }
+  syncDawGains(list);
+}
+
+async function play(){
+  stopPreview();
+  if(state.activeTab === 'library'){
+    const first = state.library.find(x => !x.missing);
+    if(!first){
+      toast('Importe um áudio na Biblioteca para reproduzir.');
+      return;
+    }
+    togglePreview(first);
+    return;
+  }
+  if(playing) return;
+  playing = true;
+  await audioCtx.resume();
+  await workletReady;
+  if(!playing) return;
+  const t0 = audioCtx.currentTime + 0.05;
+  playStart = t0 - pausedAt;
+  await startDawPlayback(pausedAt, t0);
+  tick();
+}
+
+function pausePlayback(){
+  if(!playing) return;
+  pausedAt = nowPos();
+  stopAllVoices();
+  playing = false;
+  cancelAnimationFrame(rafId);
+  updatePlayhead();
+}
+
+function stopPlayback(){
+  stopPreview();
+  pausePlayback();
+  pausedAt = 0;
+  const list = getActiveDawList();
+  if(list) list.forEach(t => { t.progress = 0; });
+  $('#clock').textContent = fmt(0);
+  if(state.activeTab !== 'library') render();
+}
+
+function restartIfPlaying(){
+  if(playing){
+    const pos = nowPos();
+    stopAllVoices();
+    pausedAt = pos;
+    const t0 = audioCtx.currentTime + 0.03;
+    playStart = t0 - pausedAt;
+    startDawPlayback(pausedAt, t0);
+  }
+}
+
+function tick(){
+  if(!playing) return;
+  const p = nowPos();
+  $('#clock').textContent = fmt(p);
+  const list = getActiveDawList() || [];
+  let maxEnd = 0;
+  for(const t of list){
+    const dur = t.duration || 0;
+    const st = t.start || 0;
+    t.progress = dur > 0 ? clamp((p - st) / dur, 0, 1) : 0;
+    if(dur > 0) maxEnd = Math.max(maxEnd, st + dur);
+  }
+  updatePlayhead();
+  if(maxEnd > 0 && p > maxEnd + 0.2){
+    stopPlayback();
+    return;
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function updatePlayhead(){
+  const pct = (nowPos() / state.secondsVisible * 100) + '%';
+  document.querySelectorAll('.lane, .ruler').forEach(el => {
+    let ph = el.querySelector('.playhead');
+    if(!ph){
+      ph = document.createElement('div');
+      ph.className = 'playhead';
+      el.append(ph);
+    }
+    ph.style.left = pct;
+  });
+  const list = getActiveDawList() || [];
+  list.forEach(t => {
+    const row = document.querySelector(`.track[data-id="${t.id}"]`);
+    if(row){
+      const bar = row.querySelector('.track-meter > i');
+      if(bar) bar.style.width = ((t.progress || 0) * 100) + '%';
+    }
+  });
+}
+
+// ---------- Renderização ----------
+function render(){
+  document.querySelectorAll('#tabs .tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+  });
+
+  if(state.activeTab === 'library'){
+    renderLibraryTab();
+  }else{
+    renderDawTab(state.activeTab);
+  }
+  updatePlayhead();
+}
+
+function renderLibraryTab(){
+  const ws = $('#workspace');
+  const q = (state.searchQuery || '').trim().toLowerCase();
+  const filtered = state.library.filter(item => {
+    if(!q) return true;
+    return (item.title || '').toLowerCase().includes(q) || (item.fileName || '').toLowerCase().includes(q);
+  });
+
+  const allSelected = filtered.length > 0 && filtered.every(x => state.selectedLibIds.includes(x.id));
+
+  ws.innerHTML = `
+    <div class="lib-wrap">
+      <div class="lib-top">
+        <div class="lib-bulk">
+          <button id="libImportBtn">⇧ Importar áudios</button>
+          <input id="libSearch" class="lib-search" type="search" placeholder="Buscar música ou arquivo..." value="${escapeHtml(state.searchQuery)}">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;padding:4px 6px">
+            <input id="libSelectAll" type="checkbox" class="lib-check" ${allSelected ? 'checked' : ''}>
+            Selecionar visíveis (${state.selectedLibIds.length})
+          </label>
+        </div>
+        <div class="lib-bulk">
+          <button id="bulkToNational">+ Nacionais</button>
+          <button id="bulkToToday">+ Repertório de Hoje</button>
+          <button id="bulkDelete" class="danger">Excluir selecionados</button>
+        </div>
+      </div>
+
+      <div class="lib-list" id="libList"></div>
+    </div>
+    <div class="footer">
+      <span><strong>${state.library.length}</strong> áudio(s) consolidado(s) na Biblioteca · Selecione e envie para <strong>Nacionais</strong> ou <strong>Repertório de Hoje</strong>.</span>
+      <span>Trava ativa contra áudios repetidos ou nomes muito similares.</span>
+    </div>
+  `;
+
+  $('#libImportBtn').onclick = () => $('#multiFiles').click();
+  $('#libSearch').oninput = e => {
+    state.searchQuery = e.target.value;
+    renderLibraryTab();
+    const inp = $('#libSearch');
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  };
+  $('#libSelectAll').onchange = e => {
+    if(e.target.checked){
+      const set = new Set([...state.selectedLibIds, ...filtered.map(x => x.id)]);
+      state.selectedLibIds = [...set];
+    }else{
+      const visSet = new Set(filtered.map(x => x.id));
+      state.selectedLibIds = state.selectedLibIds.filter(id => !visSet.has(id));
+    }
+    scheduleSave();
+    renderLibraryTab();
+  };
+  $('#bulkToNational').onclick = () => addLibraryIdsToTarget(state.selectedLibIds, 'national');
+  $('#bulkToToday').onclick = () => addLibraryIdsToTarget(state.selectedLibIds, 'today');
+  $('#bulkDelete').onclick = () => removeFromLibrary(state.selectedLibIds);
+
+  const listEl = $('#libList');
+  if(!filtered.length){
+    listEl.innerHTML = `<div class="lib-empty">${state.library.length
+      ? 'Nenhuma música corresponde à busca.'
+      : 'Sua Biblioteca está vazia. Clique em “Importar áudios” ou arraste arquivos de áudio para cá.'}</div>`;
+  }else{
+    filtered.forEach(item => {
+      const isSel = state.selectedLibIds.includes(item.id);
+      const isPlayingThis = previewItemId === item.id;
+      const inNational = state.nationalTracks.some(t => t.libId === item.id);
+      const inToday = state.todayTracks.some(t => t.libId === item.id);
+
+      const row = document.createElement('div');
+      row.className = 'lib-item' + (isSel ? ' selected' : '');
+      row.innerHTML = `
+        <input type="checkbox" class="lib-check" ${isSel ? 'checked' : ''} title="Selecionar">
+        <button class="lib-play ${isPlayingThis ? 'active' : ''}" title="${isPlayingThis ? 'Parar pré-escuta' : 'Ouvir prévia'}">${isPlayingThis ? '■' : '▶'}</button>
+        <div class="lib-main">
+          <input class="lib-title-input" type="text" value="${escapeHtml(item.title)}" title="Editar nome da música">
+          <div class="lib-sub">${escapeHtml(item.fileName || '')} · ${formatSize(item.size)}</div>
+        </div>
+        <div class="lib-badges">
+          ${item.missing ? '<span class="badge warn">ÁUDIO PENDENTE</span>' : '<span class="badge on">CONSOLIDADO</span>'}
+          ${inNational ? '<span class="badge on">NACIONAIS</span>' : ''}
+          ${inToday ? '<span class="badge on">HOJE</span>' : ''}
+        </div>
+        <div class="lib-dur">${fmt(item.duration || 0).slice(0,7)}</div>
+        <div class="lib-actions">
+          <button class="small send-nat" title="Enviar para Nacionais">+ Nacionais</button>
+          <button class="small send-tod" title="Enviar para Repertório de Hoje">+ Hoje</button>
+          <button class="small danger del-one" title="Remover da Biblioteca">×</button>
+        </div>
+      `;
+
+      row.querySelector('.lib-check').onchange = e => {
+        if(e.target.checked){
+          if(!state.selectedLibIds.includes(item.id)) state.selectedLibIds.push(item.id);
+        }else{
+          state.selectedLibIds = state.selectedLibIds.filter(id => id !== item.id);
+        }
+        scheduleSave();
+        renderLibraryTab();
+      };
+
+      row.querySelector('.lib-play').onclick = () => togglePreview(item);
+
+      row.querySelector('.lib-title-input').oninput = e => {
+        item.title = e.target.value;
+        syncConsolidatedTracks(false);
+        scheduleSave();
+      };
+
+      row.querySelector('.send-nat').onclick = () => addLibraryIdsToTarget([item.id], 'national');
+      row.querySelector('.send-tod').onclick = () => addLibraryIdsToTarget([item.id], 'today');
+      row.querySelector('.del-one').onclick = () => removeFromLibrary([item.id]);
+
+      listEl.append(row);
+    });
+  }
+
+  // Drag & drop direto na Biblioteca
+  ws.ondragover = e => { e.preventDefault(); };
+  ws.ondrop = e => {
+    e.preventDefault();
+    if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+      importFilesToLibrary(e.dataTransfer.files);
+    }
+  };
+}
+
+function renderDawTab(tabKey){
+  const list = tabKey === 'consolidated'
+    ? state.consolidatedTracks
+    : (tabKey === 'national' ? state.nationalTracks : state.todayTracks);
+
+  const tabMeta = {
+    consolidated: {
+      title: 'CONSOLIDADO (Todas as músicas da Biblioteca)',
+      hint: 'Espelho DAW de todas as músicas da Biblioteca. Alterações de nome e importações sincronizam aqui.',
+      showAddTrack: false
+    },
+    national: {
+      title: 'NACIONAIS',
+      hint: 'Adicione músicas da Biblioteca, ajuste tom, fades e envie para o Repertório de Hoje.',
+      showAddTrack: true
+    },
+    today: {
+      title: 'REPERTÓRIO DE HOJE',
+      hint: 'Organize a ordem das músicas que você vai tocar hoje usando ↑ / ↓.',
+      showAddTrack: true
+    }
+  }[tabKey];
+
+  const ws = $('#workspace');
+  ws.innerHTML = `
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button id="dawImportBtn">⇧ Importar áudios</button>
+        ${tabMeta.showAddTrack ? '<button id="dawAddFromLib">＋ Adicionar da Biblioteca</button>' : ''}
+        <span class="hint">${tabMeta.hint}</span>
+      </div>
+      <div class="toolbar-right">
+        <button id="zoomOut">− Zoom</button>
+        <button id="zoomIn">＋ Zoom</button>
+      </div>
+    </div>
+    <div class="timeline-head">
+      <div class="track-head-label">FAIXAS · ${tabMeta.title}</div>
+      <div class="ruler" id="ruler"></div>
+    </div>
+    <section id="tracks"></section>
+    <div class="footer">
+      <span>Clique/arraste na régua ou em área vazia para mover a linha vermelha. Arraste os quadrados amarelos para fade in/out.</span>
+      <span>Salvo automaticamente neste navegador · Use 💾 Salvar para gerar um arquivo HTML completo e abrir em outro PC.</span>
+    </div>
+  `;
+
+  $('#dawImportBtn').onclick = () => $('#multiFiles').click();
+  if($('#dawAddFromLib')){
+    $('#dawAddFromLib').onclick = () => openPickFromLibraryModal(tabKey);
+  }
+  $('#zoomIn').onclick = () => {
+    state.secondsVisible = Math.max(15, state.secondsVisible / 1.5);
+    scheduleSave();
+    render();
+  };
+  $('#zoomOut').onclick = () => {
+    state.secondsVisible = Math.min(900, state.secondsVisible * 1.5);
+    scheduleSave();
+    render();
+  };
+
+  makeSeekable($('#ruler'));
+  renderRuler();
+
+  const tracksEl = $('#tracks');
+  if(!list.length){
+    tracksEl.innerHTML = `<div class="lib-empty" style="margin:14px">${
+      tabKey === 'consolidated'
+        ? 'Nenhuma música na Biblioteca ainda. Clique em “Importar áudios” para começar.'
+        : 'Nenhuma faixa nesta aba ainda. Clique em “Adicionar da Biblioteca” ou “Importar áudios”.'
+    }</div>`;
+    return;
+  }
+
+  list.forEach((t, idx) => {
+    const libItem = getLibById(t.libId);
+    const isMissing = !libItem || libItem.missing || !libItem.blob;
+    const peaks = (libItem && libItem.peaks) || [];
+    const dur = t.duration || (libItem && libItem.duration) || 0;
+    t.duration = dur;
+
+    const row = document.createElement('div');
+    row.className = 'track';
+    row.dataset.id = t.id;
+
+    const info = document.createElement('div');
+    info.className = 'track-info';
+
+    const nr = document.createElement('div');
+    nr.className = 'name-row';
+
+    const nameInput = document.createElement('input');
+    nameInput.className = 'track-name';
+    nameInput.value = t.name;
+    nameInput.title = 'Editar nome da faixa';
+    nameInput.oninput = () => {
+      t.name = nameInput.value;
+      if(tabKey === 'consolidated' && libItem){
+        libItem.title = t.name;
+      }
+      scheduleSave();
+    };
+
+    const btns = document.createElement('div');
+    btns.className = 'track-buttons';
+
+    const mBtn = document.createElement('button');
+    mBtn.className = 'small' + (t.muted ? ' active' : '');
+    mBtn.textContent = 'M';
+    mBtn.title = 'Mutar faixa';
+    mBtn.onclick = () => {
+      t.muted = !t.muted;
+      syncDawGains(list);
+      mBtn.classList.toggle('active', t.muted);
+      scheduleSave();
+    };
+
+    const sBtn = document.createElement('button');
+    sBtn.className = 'small' + (t.solo ? ' active' : '');
+    sBtn.textContent = 'S';
+    sBtn.title = 'Solo';
+    sBtn.onclick = () => {
+      const nextSolo = !t.solo;
+      list.forEach(x => { x.solo = false; });
+      t.solo = nextSolo;
+      syncDawGains(list);
+      scheduleSave();
+      render();
+    };
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'small';
+    upBtn.textContent = '↑';
+    upBtn.title = 'Mover para cima';
+    upBtn.disabled = idx === 0;
+    upBtn.onclick = () => {
+      if(idx === 0) return;
+      [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+      if(tabKey === 'consolidated'){
+        [state.library[idx - 1], state.library[idx]] = [state.library[idx], state.library[idx - 1]];
+      }
+      scheduleSave();
+      render();
+    };
+
+    const dnBtn = document.createElement('button');
+    dnBtn.className = 'small';
+    dnBtn.textContent = '↓';
+    dnBtn.title = 'Mover para baixo';
+    dnBtn.disabled = idx === list.length - 1;
+    dnBtn.onclick = () => {
+      if(idx === list.length - 1) return;
+      [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]];
+      if(tabKey === 'consolidated'){
+        [state.library[idx + 1], state.library[idx]] = [state.library[idx], state.library[idx + 1]];
+      }
+      scheduleSave();
+      render();
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'small danger';
+    delBtn.textContent = '×';
+    delBtn.title = tabKey === 'consolidated' ? 'Remover da Biblioteca' : 'Remover desta aba';
+    delBtn.onclick = () => {
+      stopVoice(t.id);
+      if(tabKey === 'consolidated' && t.libId){
+        removeFromLibrary([t.libId]);
+      }else{
+        const i = list.findIndex(x => x.id === t.id);
+        if(i >= 0) list.splice(i, 1);
+        scheduleSave();
+        render();
+      }
+    };
+
+    btns.append(mBtn, sBtn, upBtn, dnBtn, delBtn);
+    nr.append(nameInput, btns);
+
+    const fn = document.createElement('div');
+    fn.className = 'file-name' + (isMissing ? ' missing' : '');
+    fn.textContent = isMissing
+      ? `Áudio pendente: ${libItem ? libItem.fileName : t.name}`
+      : `${libItem.fileName} (${fmt(dur).slice(0,7)})`;
+    fn.title = fn.textContent;
+
+    const pr = document.createElement('div');
+    pr.className = 'pitch-row';
+    const pd = document.createElement('button');
+    pd.className = 'small';
+    pd.textContent = '♭ −1 tom';
+    const pv = document.createElement('output');
+    pv.textContent = formatPitch(t.pitch || 0);
+    const pu = document.createElement('button');
+    pu.className = 'small';
+    pu.textContent = '♯ +1 tom';
+
+    const applyPitch = delta => {
+      t.pitch = clamp((t.pitch || 0) + delta, -6, 6);
+      pv.textContent = formatPitch(t.pitch);
+      const v = activeVoices.get(t.id);
+      if(v){
+        if(!!v.ps !== !!t.pitch) restartIfPlaying();
+        else if(v.ps) v.ps.set(ratioOf(t.pitch));
+      }
+      scheduleSave();
+    };
+    pd.onclick = () => applyPitch(-0.5);
+    pu.onclick = () => applyPitch(0.5);
+    pr.append(pd, pv, pu);
+
+    const extra = document.createElement('div');
+    extra.className = 'extra-row';
+    if(tabKey !== 'national'){
+      const bNat = document.createElement('button');
+      bNat.textContent = '+ Nacionais';
+      bNat.onclick = () => sendTrackToTarget(t, 'national');
+      extra.append(bNat);
+    }
+    if(tabKey !== 'today'){
+      const bTod = document.createElement('button');
+      bTod.textContent = '★ + Hoje';
+      bTod.onclick = () => sendTrackToTarget(t, 'today');
+      extra.append(bTod);
+    }
+
+    const meter = document.createElement('div');
+    meter.className = 'track-meter';
+    const fill = document.createElement('i');
+    fill.style.width = ((t.progress || 0) * 100) + '%';
+    meter.append(fill);
+
+    info.append(nr, fn, pr, extra, meter);
+
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.dataset.id = t.id;
+
+    if(dur > 0){
+      const clip = document.createElement('div');
+      clip.className = 'clip' + (isMissing ? ' missing-clip' : '');
+      clip.style.left = ((t.start || 0) / state.secondsVisible * 100) + '%';
+      clip.style.width = Math.max(1.5, (dur / state.secondsVisible) * 100) + '%';
+      clip.title = 'Arraste para mudar a posição no tempo';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 80;
+      drawWave(canvas, peaks, isMissing);
+
+      const label = document.createElement('div');
+      label.className = 'clip-label';
+      label.textContent = t.name;
+
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'fade-svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('preserveAspectRatio', 'none');
+
+      const hIn = document.createElement('div');
+      hIn.className = 'fade-handle';
+      const hOut = document.createElement('div');
+      hOut.className = 'fade-handle';
+
+      clip.append(canvas, svg, label, hIn, hOut);
+      lane.append(clip);
+      drawFade(t, dur, svg, hIn, hOut);
+
+      [[hIn, 'in'], [hOut, 'out']].forEach(([h, kind]) => {
+        let draggingFade = false;
+        h.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          draggingFade = true;
+          h.setPointerCapture(e.pointerId);
+        });
+        h.addEventListener('pointermove', e => {
+          if(!draggingFade) return;
+          const r = clip.getBoundingClientRect();
+          const x = clamp((e.clientX - r.left) / r.width, 0, 1) * dur;
+          if(kind === 'in'){
+            t.fadeIn = clamp(x, 0, Math.max(0, dur - (t.fadeOut || 0)));
+          }else{
+            t.fadeOut = clamp(dur - x, 0, Math.max(0, dur - (t.fadeIn || 0)));
+          }
+          drawFade(t, dur, svg, hIn, hOut);
+        });
+        h.addEventListener('pointerup', () => {
+          if(draggingFade){
+            draggingFade = false;
+            scheduleSave();
+            restartIfPlaying();
+          }
+        });
+      });
+
+      let draggingClip = false, startX = 0, initStart = 0;
+      clip.addEventListener('pointerdown', e => {
+        if(e.target.classList.contains('fade-handle')) return;
+        e.stopPropagation();
+        draggingClip = true;
+        startX = e.clientX;
+        initStart = t.start || 0;
+        clip.setPointerCapture(e.pointerId);
+      });
+      clip.addEventListener('pointermove', e => {
+        if(!draggingClip) return;
+        const dx = (e.clientX - startX) / lane.clientWidth * state.secondsVisible;
+        t.start = clamp(initStart + dx, 0, Math.max(0, state.secondsVisible - dur));
+        clip.style.left = (t.start / state.secondsVisible * 100) + '%';
+      });
+      clip.addEventListener('pointerup', () => {
+        if(draggingClip){
+          draggingClip = false;
+          if(t.start !== initStart){
+            scheduleSave();
+            restartIfPlaying();
+          }
+        }
+      });
+    }else{
+      const emp = document.createElement('div');
+      emp.className = 'empty';
+      emp.textContent = 'Sem duração de áudio carregada';
+      lane.append(emp);
+    }
+
+    makeSeekable(lane);
+    lane.addEventListener('dragover', e => { e.preventDefault(); lane.classList.add('dragover'); });
+    lane.addEventListener('dragleave', () => lane.classList.remove('dragover'));
+    lane.addEventListener('drop', e => {
+      e.preventDefault();
+      lane.classList.remove('dragover');
+      if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+        importFilesToLibrary(e.dataTransfer.files);
+      }
+    });
+
+    row.append(info, lane);
+    tracksEl.append(row);
+  });
+}
+
+function formatPitch(p){
+  const txt = String(p).replace('.', ',');
+  return (p > 0 ? '+' : '') + txt + (Math.abs(p) === 1 ? ' tom' : (Math.abs(p) === 0.5 ? ' tom' : ' tons'));
+}
+
+function drawWave(canvas, peaks, isMissing){
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if(!peaks || !peaks.length) return;
+  ctx.fillStyle = isMissing ? '#ff7a8e' : '#27fdfd';
+  const step = canvas.width / peaks.length;
+  for(let i = 0; i < peaks.length; i++){
+    const p = peaks[i];
+    const h = Math.max(2, p * 65);
+    ctx.globalAlpha = 0.45 + (p * 0.5);
+    ctx.fillRect(i * step, 40 - h / 2, Math.max(1, step * 0.7), h);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFade(t, dur, svg, hIn, hOut){
+  const fi = dur > 0 ? ((t.fadeIn || 0) / dur) * 100 : 0;
+  const fo = dur > 0 ? ((t.fadeOut || 0) / dur) * 100 : 0;
+  svg.innerHTML = `
+    <polygon class="fade-shade" points="0,0 0,100 ${fi},0"/>
+    <polygon class="fade-shade" points="100,0 100,100 ${100 - fo},0"/>
+    <polyline class="fade-line" points="0,100 ${fi},0 ${100 - fo},0 100,100"/>
+  `;
+  hIn.style.left = fi + '%';
+  hOut.style.left = (100 - fo) + '%';
+  hIn.title = 'Fade in: ' + (t.fadeIn || 0).toFixed(1) + 's';
+  hOut.title = 'Fade out: ' + (t.fadeOut || 0).toFixed(1) + 's';
+}
+
+function renderRuler(){
+  const r = $('#ruler');
+  if(!r) return;
+  r.innerHTML = '';
+  for(let s = 0; s <= state.secondsVisible; s += 10){
+    const sp = document.createElement('span');
+    sp.style.left = (s / state.secondsVisible * 100) + '%';
+    sp.textContent = fmt(s).slice(0, 5);
+    r.append(sp);
+  }
+}
+
+function makeSeekable(el){
+  let down = false, wasPlaying = false;
+  const setPos = e => {
+    const r = el.getBoundingClientRect();
+    pausedAt = clamp(((e.clientX - r.left) / r.width) * state.secondsVisible, 0, state.secondsVisible);
+    $('#clock').textContent = fmt(pausedAt);
+    const list = getActiveDawList() || [];
+    list.forEach(t => {
+      t.progress = t.duration > 0 ? clamp((pausedAt - (t.start || 0)) / t.duration, 0, 1) : 0;
+    });
+    updatePlayhead();
+  };
+  el.addEventListener('pointerdown', e => {
+    if(e.target.closest('.clip')) return;
+    down = true;
+    wasPlaying = playing;
+    if(playing) pausePlayback();
+    el.setPointerCapture(e.pointerId);
+    setPos(e);
+  });
+  el.addEventListener('pointermove', e => { if(down) setPos(e); });
+  el.addEventListener('pointerup', () => {
+    if(!down) return;
+    down = false;
+    if(wasPlaying) play();
+  });
+}
+
+// ---------- Modal para escolher músicas da Biblioteca ----------
+function openPickFromLibraryModal(targetKey){
+  const modal = $('#ioModal');
+  const label = targetKey === 'national' ? 'Nacionais' : 'Repertório de Hoje';
+  $('#ioTitle').textContent = `Adicionar da Biblioteca → ${label}`;
+  $('#ioDesc').textContent = 'Marque as músicas que deseja inserir nesta aba:';
+
+  if(!state.library.length){
+    $('#ioBody').innerHTML = '<div>Nenhuma música na Biblioteca ainda. Importe áudios primeiro.</div>';
+    $('#ioActions').innerHTML = `<button id="ioClose">Fechar</button>`;
+    $('#ioClose').onclick = () => modal.classList.remove('open');
+    modal.classList.add('open');
+    return;
+  }
+
+  $('#ioBody').innerHTML = `
+    <div style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px">
+      ${state.library.map(item => `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 2px">
+          <input type="checkbox" class="pick-cb" value="${item.id}" style="accent-color:var(--cyan)">
+          <span><strong>${escapeHtml(item.title)}</strong> <small style="color:var(--muted)">(${fmt(item.duration||0).slice(0,7)})</small></span>
+        </label>
+      `).join('')}
+    </div>
+  `;
+  $('#ioActions').innerHTML = `
+    <button id="ioCancel">Cancelar</button>
+    <button id="ioConfirm" class="play">Adicionar selecionadas</button>
+  `;
+  modal.classList.add('open');
+
+  $('#ioCancel').onclick = () => modal.classList.remove('open');
+  $('#ioConfirm').onclick = () => {
+    const ids = [...modal.querySelectorAll('.pick-cb:checked')].map(cb => cb.value);
+    modal.classList.remove('open');
+    addLibraryIdsToTarget(ids, targetKey);
+  };
+}
+
+// ---------- Exportar / Importar Backup & Religar Pasta ----------
+function blobToDataUrl(blob, onProgress){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onprogress = e => {
+      if(e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function dataUrlToBlob(dataUrl){
+  const parts = String(dataUrl || '').split(',');
+  const mimeMatch = (parts[0] || '').match(/data:([^;]+);base64/);
+  const mime = mimeMatch ? mimeMatch[1] : 'audio/mpeg';
+  const bin = atob(parts[1] || '');
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for(let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+$('#exportBackup').onclick = () => {
+  const modal = $('#ioModal');
+  $('#ioTitle').textContent = 'Exportar Backup do Projeto';
+  $('#ioDesc').textContent = 'Escolha o tipo de arquivo para transferir entre computadores:';
+  $('#ioBody').innerHTML = `
+    <div><strong>Backup Completo (.neonsession):</strong> Inclui todos os áudios + Biblioteca, Consolidado, Nacionais, Repertório de Hoje, tons e fades em um único arquivo.</div>
+    <div style="margin-top:8px"><strong>Backup Leve (.json):</strong> Inclui apenas a estrutura das abas e configurações (ideal se os áudios estiverem em pasta sincronizada).</div>
+  `;
+  $('#ioActions').innerHTML = `
+    <button id="ioCancel">Cancelar</button>
+    <button id="expLight">Backup Leve (.json)</button>
+    <button id="expFull" class="play">Backup Completo (.neonsession)</button>
+  `;
+  modal.classList.add('open');
+
+  $('#ioCancel').onclick = () => modal.classList.remove('open');
+  $('#expLight').onclick = () => runExport(false);
+  $('#expFull').onclick = () => runExport(true);
+};
+
+async function runExport(includeAudio){
+  const modal = $('#ioModal');
+  $('#ioTitle').textContent = includeAudio ? 'Gerando Backup Completo...' : 'Gerando Backup Leve...';
+  $('#ioDesc').textContent = 'Aguarde enquanto preparamos o arquivo de backup.';
+  $('#ioBody').innerHTML = `
+    <div id="expStatus">Preparando dados...</div>
+    <div class="progress-wrap"><div class="progress-bar" id="expBar" style="width:10%"></div></div>
+  `;
+  $('#ioActions').innerHTML = '';
+
+  try{
+    const libSerialized = [];
+    for(let i = 0; i < state.library.length; i++){
+      const item = state.library[i];
+      let audioDataUrl = null;
+      if(includeAudio && item.blob){
+        $('#expStatus').textContent = `Empacotando áudio ${i + 1} de ${state.library.length}: ${item.fileName}`;
+        audioDataUrl = await blobToDataUrl(item.blob);
+      }
+      libSerialized.push({
+        id: item.id,
+        title: item.title,
+        fileName: item.fileName,
+        size: item.size || 0,
+        duration: item.duration || 0,
+        peaks: item.peaks || [],
+        audioDataUrl
+      });
+      const pct = Math.round(((i + 1) / Math.max(1, state.library.length)) * 85) + 10;
+      const bar = $('#expBar');
+      if(bar) bar.style.width = Math.min(98, pct) + '%';
+    }
+
+    const pack = {
+      format: 'NEON_SESSION_BACKUP',
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      includeAudio,
+      title: state.title,
+      secondsVisible: state.secondsVisible,
+      masterVol: state.masterVol,
+      library: libSerialized,
+      consolidatedTracks: state.consolidatedTracks,
+      nationalTracks: state.nationalTracks,
+      todayTracks: state.todayTracks
+    };
+
+    const jsonStr = JSON.stringify(pack);
+    const outBlob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(outBlob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = includeAudio ? `neon-session-completo-${stamp}.neonsession` : `neon-session-organização-${stamp}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    modal.classList.remove('open');
+    toast(includeAudio ? 'Backup Completo exportado!' : 'Backup Leve exportado!');
+  }catch(err){
+    console.error(err);
+    modal.classList.remove('open');
+    toast('Erro ao exportar backup.');
+  }
+}
+
+$('#importBackup').onclick = () => $('#backupFileInput').click();
+
+$('#backupFileInput').onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!data || !Array.isArray(data.library)){
+      toast('Arquivo de backup inválido.');
+      return;
+    }
+
+    const modal = $('#ioModal');
+    $('#ioTitle').textContent = 'Importar Backup';
+    $('#ioDesc').textContent = `Encontramos ${data.library.length} música(s) no backup "${file.name}". Como deseja aplicar?`;
+    $('#ioBody').innerHTML = `
+      <div><strong>Substituir tudo:</strong> Apaga o estado atual desta máquina e carrega exatamente o backup.</div>
+      <div style="margin-top:6px"><strong>Mesclar:</strong> Mantém o que já existe aqui e adiciona o que faltar (com trava de duplicatas).</div>
+    `;
+    $('#ioActions').innerHTML = `
+      <button id="ioCancel">Cancelar</button>
+      <button id="impMerge">Mesclar</button>
+      <button id="impReplace" class="play">Substituir tudo</button>
+    `;
+    modal.classList.add('open');
+
+    $('#ioCancel').onclick = () => modal.classList.remove('open');
+    $('#impReplace').onclick = async () => {
+      modal.classList.remove('open');
+      await applyBackupData(data, 'replace');
+    };
+    $('#impMerge').onclick = async () => {
+      modal.classList.remove('open');
+      await applyBackupData(data, 'merge');
+    };
+  }catch(err){
+    toast('Não foi possível ler o arquivo de backup.');
+  }
+};
+
+async function applyBackupData(data, mode){
+  stopPreview();
+  stopPlayback();
+  decodedCache.clear();
+
+  const incomingLib = [];
+  for(const raw of data.library){
+    let blob = null;
+    if(raw.audioDataUrl){
+      blob = dataUrlToBlob(raw.audioDataUrl);
+    }
+    const item = {
+      id: raw.id || crypto.randomUUID(),
+      title: raw.title || stripExt(raw.fileName) || 'Sem título',
+      fileName: raw.fileName || '',
+      size: raw.size || (blob ? blob.size : 0),
+      duration: raw.duration || 0,
+      peaks: raw.peaks || [],
+      blob,
+      missing: !blob
+    };
+    incomingLib.push(item);
+  }
+
+  if(mode === 'replace'){
+    state.title = data.title || 'NEON SESSION';
+    state.secondsVisible = data.secondsVisible || 120;
+    state.masterVol = typeof data.masterVol === 'number' ? data.masterVol : 1;
+    state.library = incomingLib;
+    state.nationalTracks = Array.isArray(data.nationalTracks) ? data.nationalTracks : [];
+    state.todayTracks = Array.isArray(data.todayTracks) ? data.todayTracks : [];
+    state.selectedLibIds = Array.isArray(data.selectedLibIds) ? data.selectedLibIds : [];
+    state.activeTab = ['library','national','today'].includes(data.activeTab) ? data.activeTab : 'library';
+    state.fromSaveId = data.saveId || null;
+    $('#appTitle').textContent = state.title;
+    $('#masterVol').value = state.masterVol;
+    $('#masterVal').textContent = Math.round(state.masterVol * 100) + '%';
+    master.gain.value = state.masterVol;
+    syncConsolidatedTracks(false);
+  }else{
+    const idMap = new Map();
+    for(const inc of incomingLib){
+      const existing = state.library.find(x =>
+        normalizeName(x.title || x.fileName) === normalizeName(inc.title || inc.fileName)
+      );
+      if(existing){
+        idMap.set(inc.id, existing.id);
+        if(!existing.blob && inc.blob){
+          existing.blob = inc.blob;
+          existing.missing = false;
+          existing.duration = inc.duration || existing.duration;
+          existing.peaks = inc.peaks && inc.peaks.length ? inc.peaks : existing.peaks;
+          decodeAndCache(existing).catch(() => {});
+        }
+      }else{
+        idMap.set(inc.id, inc.id);
+        state.library.push(inc);
+      }
+    }
+    const remapTracks = arr => (Array.isArray(arr) ? arr : []).map(t => ({
+      ...t,
+      id: crypto.randomUUID(),
+      libId: idMap.get(t.libId) || t.libId
+    }));
+    state.nationalTracks.push(...remapTracks(data.nationalTracks));
+    state.todayTracks.push(...remapTracks(data.todayTracks));
+    syncConsolidatedTracks(false);
+  }
+
+  await saveStateNow();
+  render();
+  const missingCount = state.library.filter(x => x.missing).length;
+  toast(missingCount
+    ? `Backup importado! ${missingCount} áudio(s) pendente(s) — use "Religar Pasta".`
+    : 'Backup importado com sucesso!');
+}
+
+$('#relinkFolder').onclick = () => $('#relinkFolderInput').click();
+
+$('#relinkFiles').onclick = () => $('#relinkFilesInput').click();
+$('#relinkFilesInput').onchange = $('#relinkFolderInput').onchange = async e => {
+  const files = [...(e.target.files || [])];
+  e.target.value = '';
+  if(!files.length) return;
+
+  const byFileName = new Map();
+  const byNormName = new Map();
+  for(const f of files){
+    byFileName.set(f.name.toLowerCase(), f);
+    byNormName.set(normalizeName(f.name), f);
+  }
+
+  let relinked = 0;
+  for(const item of state.library){
+    const matchedFile = byFileName.get((item.fileName || '').toLowerCase())
+      || byNormName.get(normalizeName(item.title || item.fileName));
+    if(matchedFile){
+      try{
+        const ab = await matchedFile.arrayBuffer();
+        const buf = await audioCtx.decodeAudioData(ab.slice(0));
+        item.blob = new Blob([ab], { type: matchedFile.type || 'audio/mpeg' });
+        item.fileName = matchedFile.name;
+        item.size = matchedFile.size || ab.byteLength;
+        item.duration = buf.duration;
+        item.peaks = makePeaks(buf);
+        item.missing = false;
+        cacheSet(item.id, buf);
+        relinked++;
+      }catch(err){}
+    }
+  }
+
+  syncConsolidatedTracks(false);
+  await saveStateNow();
+  render();
+  toast(relinked > 0 ? `${relinked} áudio(s) religado(s) com sucesso!` : 'Nenhum áudio correspondente encontrado na pasta.');
+};
+
+// ---------- Salvar projeto (HTML único com tudo embutido) ----------
+let saveHandle = null;
+async function saveProject(){
+  if(!state.library.length && !state.nationalTracks.length && !state.todayTracks.length){ toast('Nada para salvar ainda.'); return; }
+  // O seletor de arquivo precisa ser aberto logo após o clique
+  if(window.showSaveFilePicker && !saveHandle){
+    try{
+      saveHandle = await window.showSaveFilePicker({
+        suggestedName: 'neon-session.html',
+        types: [{ description: 'Projeto NEON SESSION', accept: { 'text/html': ['.html'] } }]
+      });
+    }catch(e){ if(e && e.name === 'AbortError') return; saveHandle = null; }
+  }
+  const modal = $('#ioModal');
+  $('#ioTitle').textContent = 'Salvando projeto...';
+  $('#ioDesc').textContent = 'Gerando um único arquivo HTML com todos os áudios e a última configuração.';
+  $('#ioBody').innerHTML = '<div id="expStatus">Preparando...</div><div class="progress-wrap"><div class="progress-bar" id="expBar"></div></div>';
+  $('#ioActions').innerHTML = '';
+  modal.classList.add('open');
+  try{
+    const esc = str => str.replace(/</g, '\\u003c');
+    const saveId = crypto.randomUUID();
+    const head = {
+      format: 'NEON_SESSION_PROJECT', version: 4, saveId, savedAt: Date.now(),
+      title: state.title, activeTab: state.activeTab, secondsVisible: state.secondsVisible,
+      masterVol: state.masterVol, selectedLibIds: state.selectedLibIds,
+      nationalTracks: state.nationalTracks, todayTracks: state.todayTracks
+    };
+    const items = [];
+    const n = state.library.length;
+    for(let i = 0; i < n; i++){
+      const it = state.library[i];
+      $('#expStatus').textContent = `Empacotando áudio ${i + 1} de ${n}: ${it.fileName}`;
+      const audioDataUrl = it.blob ? await blobToDataUrl(it.blob, p => { $('#expBar').style.width = ((i + p) / n * 90) + '%'; }) : null;
+      items.push(esc(JSON.stringify({
+        id: it.id, title: it.title, fileName: it.fileName, size: it.size || 0, duration: it.duration || 0,
+        peaks: (it.peaks || []).map(v => +v.toFixed(3)), audioDataUrl
+      })));
+    }
+    $('#expStatus').textContent = 'Montando arquivo...';
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelector('#workspace').innerHTML = '';
+    clone.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    clone.querySelector('#uploadPanel').style.display = 'none';
+    clone.querySelector('#toast').className = '';
+    const old = clone.querySelector('#neonEmbeddedProject'); if(old) old.remove();
+    const ph = document.createElement('script');
+    ph.type = 'application/json'; ph.id = 'neonEmbeddedProject';
+    const TOKEN = '@@NEON' + '_DATA@@';
+    ph.textContent = TOKEN;
+    clone.querySelector('body > script:not([id])').before(ph);
+    const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const k = html.indexOf(TOKEN);
+    const blob = new Blob([html.slice(0, k), esc(JSON.stringify(head)).slice(0, -1) + ',"library":[', items.join(','), ']}', html.slice(k + TOKEN.length)], { type: 'text/html' });
+
+    let done = false;
+    if(saveHandle){
+      try{
+        const w = await saveHandle.createWritable();
+        await w.write(blob); await w.close(); done = true;
+      }catch(e){ saveHandle = null; }
+    }
+    if(!done){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'neon-session.html';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    state.fromSaveId = saveId;
+    await saveStateNow();
+    modal.classList.remove('open');
+    toast(`Projeto salvo (${formatSize(blob.size)}). Abra o arquivo HTML em qualquer PC.`);
+  }catch(err){
+    console.error(err);
+    modal.classList.remove('open');
+    toast('Erro ao salvar o projeto (arquivo muito grande?). Tente o Backup Leve.');
+  }
+}
+$('#saveProject').onclick = saveProject;
+
+function askLoadEmbedded(){
+  return new Promise(resolve => {
+    const modal = $('#ioModal');
+    $('#ioTitle').textContent = 'Projeto salvo encontrado';
+    $('#ioDesc').textContent = 'Este arquivo contém um projeto salvo diferente do que está neste navegador.';
+    $('#ioBody').innerHTML = '<div><strong>Carregar do arquivo:</strong> substitui o que está neste navegador pelo projeto do arquivo.</div><div style="margin-top:6px"><strong>Manter o do navegador:</strong> ignora o conteúdo do arquivo.</div>';
+    $('#ioActions').innerHTML = '<button id="embKeep">Manter o do navegador</button><button id="embLoad" class="play">Carregar do arquivo</button>';
+    modal.classList.add('open');
+    $('#embKeep').onclick = () => { modal.classList.remove('open'); resolve(false); };
+    $('#embLoad').onclick = () => { modal.classList.remove('open'); resolve(true); };
+  });
+}
+
+async function loadEmbedded(){
+  const el = document.getElementById('neonEmbeddedProject');
+  if(!el || !el.textContent.trim()) return;
+  let data = null;
+  try{ data = JSON.parse(el.textContent); }catch(e){ toast('O projeto embutido no arquivo está corrompido.'); return; }
+  el.textContent = '';
+  if(!data || !Array.isArray(data.library) || data.saveId === state.fromSaveId) return;
+  const hasLocal = state.library.length || state.nationalTracks.length || state.todayTracks.length;
+  if(hasLocal && !(await askLoadEmbedded())) return;
+  await applyBackupData(data, 'replace');
+}
+
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveProject(); }
+});
+
+// ---------- Eventos Globais ----------
+$('#multiFiles').onchange = async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(files.length){
+    await importFilesToLibrary(files);
+  }
+};
+
+$('#tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  stopPlayback();
+  state.activeTab = btn.dataset.tab;
+  scheduleSave();
+  render();
+});
+
+$('#appTitle').addEventListener('input', e => {
+  state.title = e.target.textContent.trim() || 'NEON SESSION';
+  scheduleSave();
+});
+$('#appTitle').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); }
+});
+
+$('#play').onclick = play;
+$('#pause').onclick = pausePlayback;
+$('#stop').onclick = stopPlayback;
+
+document.addEventListener('keydown', e => {
+  if(e.code === 'Space' && !e.target.closest('input, textarea, [contenteditable]')){
+    e.preventDefault();
+    if(playing) pausePlayback();
+    else play();
+  }
+});
+
+$('#masterVol').oninput = e => {
+  const val = +e.target.value;
+  state.masterVol = val;
+  master.gain.setTargetAtTime(val, audioCtx.currentTime, 0.015);
+  $('#masterVal').textContent = Math.round(val * 100) + '%';
+  scheduleSave();
+};
+
+// Inicialização
+loadStateFromDB().then(loadEmbedded).then(() => {
+  render();
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+});
+})();
+</script>
+</body>
+</html>
